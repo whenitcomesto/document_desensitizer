@@ -1,0 +1,16 @@
+# ── UI ────────────────────────────────────────────────────────────────────────
+PyQt6>=6.4.0
+
+# ── Document parsers ─────────────────────────────────────────────────────────
+PyMuPDF>=1.23.0          # PDF read/write  (import as fitz)
+python-docx>=0.8.11      # Word .docx
+openpyxl>=3.1.0          # Excel .xlsx
+python-pptx>=0.6.21      # PowerPoint .pptx
+
+# ── NLP / NER (optional but strongly recommended) ────────────────────────────
+# After installing spaCy, download models with:
+#   python setup_models.py
+#   — or —
+#   python -m spacy download zh_core_web_lg
+#   python -m spacy download en_core_web_lg
+spacy>=3.5.0
