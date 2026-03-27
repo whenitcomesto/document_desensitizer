@@ -19,10 +19,9 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 block_cipher = None
 project_root = Path(SPECPATH)
 
-# Collect spaCy model data (if installed)
+# Collect spaCy model data (medium models only)
 spacy_data = []
-for model in ("zh_core_web_lg", "zh_core_web_md", "zh_core_web_sm",
-              "en_core_web_lg", "en_core_web_md", "en_core_web_sm"):
+for model in ("zh_core_web_md", "en_core_web_md"):
     try:
         spacy_data += collect_data_files(model)
     except Exception:

@@ -3,9 +3,10 @@ name: Build Windows Executable
 on:
   # Manually trigger from GitHub Actions tab
   workflow_dispatch:
-  # Also trigger on pushes to main (optional — remove if you want manual only)
-  # push:
-  #   branches: [main]
+  # Trigger when a version tag is pushed (e.g. git tag v1.0.0 && git push origin v1.0.0)
+  push:
+    tags:
+      - "v*"
 
 jobs:
   build-windows:
@@ -30,12 +31,8 @@ jobs:
           pip install PyQt6
           pip install python-docx openpyxl python-pptx pdfminer.six PyMuPDF
           pip install spacy
-          # Install CPU-only torch to reduce size (spaCy transformer models need it)
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-      # 4. Download spaCy models
-      #    Using medium models to keep the package size manageable (~500 MB total).
-      #    Switch to _lg for highest accuracy or _sm for smallest size.
+      # 4. Download spaCy medium models (consistent with build_app.spec)
       - name: Download spaCy models
         run: |
           python -m spacy download zh_core_web_md
@@ -46,11 +43,34 @@ jobs:
         run: |
           pyinstaller build_app.spec
 
-      # 6. Upload the built folder as a downloadable artifact
+      # 6. Compress build output into a zip
+      - name: Compress to zip
+        run: |
+          Compress-Archive -Path dist/DocumentDesensitizer/* -DestinationPath dist/DocumentDesensitizer-Windows.zip
+
+      # 7. Upload zip as artifact (available for 30 days)
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: DocumentDesensitizer-Windows
-          path: dist/DocumentDesensitizer/
-          # Artifact is available for 30 days; increase if needed (max 90)
+          path: dist/DocumentDesensitizer-Windows.zip
           retention-days: 30
+
+      # 8. Publish to GitHub Releases when triggered by a tag
+      - name: Publish to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/DocumentDesensitizer-Windows.zip
+          name: "Document Desensitizer ${{ github.ref_name }}"
+          body: |
+            ## Document Desensitizer ${{ github.ref_name }}
+
+            ### 下载说明
+            1. 下载 `DocumentDesensitizer-Windows.zip`
+            2. 解压到任意文件夹
+            3. 双击 `DocumentDesensitizer.exe` 即可运行，无需安装任何依赖
+
+            ### 内置模型
+            - 中文 NER：`zh_core_web_md`
+            - 英文 NER：`en_core_web_md`
