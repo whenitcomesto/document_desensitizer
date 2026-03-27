@@ -1,0 +1,9 @@
+build/
+dist/
+*.app/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pkg
+*.dylib
