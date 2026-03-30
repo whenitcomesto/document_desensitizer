@@ -94,6 +94,32 @@ class SpacyRecognizer(BaseRecognizer):
         self._available = False
         self._load_models()
 
+    @staticmethod
+    def _resolve_model_path(model_name: str):
+        """Return a path or name to pass to spacy.load().
+
+        When running as a PyInstaller frozen bundle the models live under
+        sys._MEIPASS, not in site-packages, so spacy.load(name) would fail.
+        We search _MEIPASS for a directory that contains config.cfg.
+        Returns None if the model cannot be located in a frozen bundle.
+        """
+        import sys, os
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            model_base = os.path.join(sys._MEIPASS, model_name)
+            if os.path.isdir(model_base):
+                # Try versioned sub-directory first (e.g. zh_core_web_md-3.7.0/)
+                for entry in sorted(os.listdir(model_base), reverse=True):
+                    candidate = os.path.join(model_base, entry)
+                    if os.path.isdir(candidate) and os.path.exists(
+                        os.path.join(candidate, "config.cfg")
+                    ):
+                        return candidate
+                # Fall back to the base directory itself
+                if os.path.exists(os.path.join(model_base, "config.cfg")):
+                    return model_base
+            return None  # model not found in bundle
+        return model_name  # normal Python env – load by name
+
     def _load_models(self):
         try:
             import spacy  # noqa: F401
@@ -105,7 +131,10 @@ class SpacyRecognizer(BaseRecognizer):
         for model_name in ("zh_core_web_lg", "zh_core_web_md", "zh_core_web_sm"):
             try:
                 import spacy
-                self._nlp_zh = spacy.load(model_name, disable=["tagger", "parser", "lemmatizer"])
+                path = self._resolve_model_path(model_name)
+                if path is None:
+                    continue
+                self._nlp_zh = spacy.load(path, disable=["tagger", "parser", "lemmatizer"])
                 logger.info("Loaded Chinese spaCy model: %s", model_name)
                 loaded_any = True
                 break
@@ -115,7 +144,10 @@ class SpacyRecognizer(BaseRecognizer):
         for model_name in ("en_core_web_lg", "en_core_web_md", "en_core_web_sm"):
             try:
                 import spacy
-                self._nlp_en = spacy.load(model_name, disable=["tagger", "parser", "lemmatizer"])
+                path = self._resolve_model_path(model_name)
+                if path is None:
+                    continue
+                self._nlp_en = spacy.load(path, disable=["tagger", "parser", "lemmatizer"])
                 logger.info("Loaded English spaCy model: %s", model_name)
                 loaded_any = True
                 break

@@ -1031,6 +1031,8 @@ class MainWindow(QMainWindow):
     # ──────────────────────────────────────────────────────────────────
 
     def _refresh_spacy_status(self):
+        import sys as _sys
+        is_frozen = getattr(_sys, "frozen", False) and hasattr(_sys, "_MEIPASS")
         try:
             from core.recognizers import SpacyRecognizer
             available = SpacyRecognizer().available
@@ -1039,6 +1041,15 @@ class MainWindow(QMainWindow):
         if available:
             self._spacy_status_label.setObjectName("success_label")
             self._spacy_status_label.setText(tr("spacy_installed"))
+            self._btn_install_models.setVisible(False)
+        elif is_frozen:
+            # Running as packaged exe – models should be bundled; install is impossible
+            self._spacy_status_label.setObjectName("warning_label")
+            self._spacy_status_label.setText(
+                "⚠ AI models not found in package. Please re-download the latest release."
+                if get_language() == "en"
+                else "⚠ 未找到内置AI模型，请重新下载最新版本。"
+            )
             self._btn_install_models.setVisible(False)
         else:
             self._spacy_status_label.setObjectName("warning_label")
@@ -1053,7 +1064,7 @@ class MainWindow(QMainWindow):
         if reply != QMessageBox.StandardButton.Yes:
             return
         try:
-            for model in ("zh_core_web_lg", "en_core_web_lg"):
+            for model in ("zh_core_web_md", "en_core_web_md"):
                 subprocess.run([sys.executable, "-m", "spacy", "download", model], check=True)
             QMessageBox.information(
                 self, tr("dialog_install_title"),
